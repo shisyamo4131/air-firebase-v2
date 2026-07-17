@@ -1,5 +1,20 @@
 /**
+ * ひらがなをカタカナに変換します。
+ *
+ * @param {string} value - 変換対象の文字列
+ * @returns {string} カタカナに統一された文字列
+ */
+function hiraganaToKatakana(value) {
+  return value.replace(/[\u3041-\u3096\u309D\u309E]/g, (character) =>
+    String.fromCharCode(character.charCodeAt(0) + 0x60),
+  );
+}
+
+/**
  * tokenMap の生成および検索に使用する文字列を正規化します。
+ * - Unicode互換文字をNFKC形式に正規化します。
+ * - 英字を小文字に統一します。
+ * - ひらがなをカタカナに統一します。
  * - サロゲートペア文字（絵文字など）を除外します。
  * - Firestore のフィールドパスとして使用できない文字を除外します。
  * - 空白文字を除外します。
@@ -10,15 +25,13 @@
 export function normalizeTokenText(value) {
   if (typeof value !== "string") return "";
 
-  return (
-    value
-      // NOTE: 以下を有効化する場合は、既存ドキュメントの tokenMap を再生成すること。
-      // .normalize("NFKC")
-      // .toLowerCase()
-      .replace(
-        /[\uD800-\uDBFF]|[\uDC00-\uDFFF]|~|\*|\[|\]|\.|\s+/g,
-        "",
-      )
+  const normalized = hiraganaToKatakana(
+    value.normalize("NFKC").toLowerCase(),
+  );
+
+  return normalized.replace(
+    /[\uD800-\uDBFF]|[\uDC00-\uDFFF]|~|\*|\[|\]|\.|\s+/g,
+    "",
   );
 }
 
